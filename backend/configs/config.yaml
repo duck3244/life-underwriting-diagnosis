@@ -1,0 +1,69 @@
+# 생명보험 언더라이팅 진단 — 설정
+# TECH_REVIEW.md §11 종합 결론 반영
+
+data:
+  raw_dir: data/raw
+  train_file: train.csv          # Kaggle Prudential train.csv
+  test_file: test.csv
+  id_col: Id
+  target: Response               # 1~8 순서형 리스크 등급
+  num_classes: 8
+
+features:
+  # Q1: ~90%+ 결측 컬럼은 드롭 (top-2% 솔루션 근거)
+  high_missing_cols: [Medical_History_10, Medical_History_24, Medical_History_32]
+  drop_missing_threshold: 0.90   # 이 비율 초과 결측 컬럼 자동 드롭
+
+  add_null_count: true           # 행별 결측 개수 = 정보성(MNAR) 신호
+  missing_indicator: selective   # none | all | selective(SMIM, 카이제곱 선별)
+  smim_alpha: 0.01               # SMIM 유의수준 (정보성 결측만 mask 추가)
+  engineer: true                 # 도메인 파생 피처(BMI×Age, Med_Keyword 합, Product_Info_2 분해 등)
+
+model:
+  type: catboost                 # 단일 모델용 (ensemble=false 일 때)
+  ensemble: true                 # true면 members 평균 앙상블
+  members:                       # NaN-native GBDT만 (imputation 불필요)
+    - type: catboost
+    - type: xgboost
+    - type: histgbm
+  catboost:
+    iterations: 4000
+    learning_rate: 0.03
+    depth: 7
+    l2_leaf_reg: 3.0
+    loss_function: RMSE          # 회귀(순서형 타깃을 연속값으로) → 임계값 매핑
+    nan_mode: Min                # native NaN 처리 (imputation 불필요)
+    random_seed: 42
+    early_stopping_rounds: 150
+    verbose: 0
+  xgboost:
+    n_estimators: 4000
+    learning_rate: 0.03
+    max_depth: 7
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 2.0
+    tree_method: hist
+    eval_metric: rmse
+    verbosity: 0
+    random_state: 42
+    early_stopping_rounds: 150
+  histgbm:
+    max_iter: 2000
+    learning_rate: 0.05
+    max_leaf_nodes: 63
+    l2_regularization: 1.0
+    early_stopping: true
+    validation_fraction: 0.1
+    n_iter_no_change: 50
+    random_state: 42
+
+cv:
+  n_splits: 5                     # Q4: OOF 임계값 학습용 StratifiedKFold
+  shuffle: true
+  random_seed: 42
+
+paths:
+  model_dir: models
+  reports_dir: reports

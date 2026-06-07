@@ -1,0 +1,78 @@
+data:
+  raw_dir: data/raw
+  train_file: train.csv
+  test_file: test.csv
+  id_col: Id
+  target: Response
+  num_classes: 8
+features:
+  high_missing_cols:
+  - Medical_History_10
+  - Medical_History_24
+  - Medical_History_32
+  drop_missing_threshold: 0.9
+  add_null_count: true
+  missing_indicator: selective
+  smim_alpha: 0.01
+  engineer: true
+model:
+  type: catboost
+  ensemble: true
+  members:
+  - type: catboost
+  - type: xgboost
+  - type: lightgbm
+  - type: histgbm
+  catboost:
+    iterations: 5000
+    loss_function: RMSE
+    nan_mode: Min
+    random_seed: 42
+    verbose: 0
+    early_stopping_rounds: 200
+    learning_rate: 0.036561270714997506
+    depth: 8
+    l2_leaf_reg: 4.1155621408429655
+    random_strength: 4.282417362777403
+    bagging_temperature: 0.3563632080756394
+  xgboost:
+    n_estimators: 5000
+    tree_method: hist
+    eval_metric: rmse
+    verbosity: 0
+    random_state: 42
+    early_stopping_rounds: 200
+    learning_rate: 0.025331325268827365
+    max_depth: 8
+    min_child_weight: 9
+    subsample: 0.989839092790017
+    colsample_bytree: 0.9903716433454831
+    reg_lambda: 3.0717100318390234
+    reg_alpha: 1.7590015917761401
+  histgbm:
+    max_iter: 2000
+    learning_rate: 0.05
+    max_leaf_nodes: 63
+    l2_regularization: 1.0
+    early_stopping: true
+    validation_fraction: 0.1
+    n_iter_no_change: 50
+    random_state: 42
+  lightgbm:
+    n_estimators: 5000
+    random_state: 42
+    verbosity: -1
+    subsample_freq: 1
+    learning_rate: 0.023087002817133995
+    num_leaves: 115
+    min_child_samples: 42
+    subsample: 0.8643445704836732
+    colsample_bytree: 0.9482667319073006
+    reg_lambda: 3.9676360544736564
+cv:
+  n_splits: 5
+  shuffle: true
+  random_seed: 42
+paths:
+  model_dir: models
+  reports_dir: reports
